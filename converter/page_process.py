@@ -92,7 +92,7 @@ class PDFpageProcessor:
                     raise RuntimeError("share_doc required for non-OCR mode")
                 page = share_doc.load_page(index_num)
                 logger.debug(f"Extracting directly from page {index_num + 1} in a total of {total_pages} pages...")
-                text = page.get_text()
+                text = page.get_text(flags=4)
         except Exception as e:
             logger.error(f"Error on page {index_num + 1}: {e}")
             return index_num, None
@@ -103,13 +103,11 @@ class PDFpageProcessor:
             return index_num, None
  
         text = text.replace('\r\n', '\n').replace('\r', '\n')        
-              
-        text = re.sub(r'''
-                (?<![.:?!])    # NEGATIVE LOOKBEHIND: Not preceded by sentence-ending punctuation
-                \n             # Match a single newline character
-                (?!\n)         # NEGATIVE LOOKAHEAD: Not followed by another newline
-            ''', ' ', text, flags=re.VERBOSE)
-            
+
+        text = re.sub(r'[ \t]+\n', '\n', text) # Remove spaces BEFORE a newline
+        text = re.sub(r'\n[ \t]+', '\n', text) # Remove spaces AFTER a newline        
+        text = re.sub(r'([-\u00ad])\n', r'', text)      
+        text = re.sub(r'(?<![.!*?])\n', r' ', text)    
         # 3. Collapse multiple remaining newlines (paragraph breaks) into a standard double newline
         text = re.sub(r'\n{2,}', '\n\n', text)
     

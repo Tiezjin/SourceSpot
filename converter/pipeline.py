@@ -43,6 +43,20 @@ class DocumentPipeline:
         else:
             self.output_md_path = self.config.pdf_path.parent / (self.config.pdf_path.stem + suffix)
 
+    
+    def _write_image(self, image_bytes: bytes, image_ext: str, index_num: int, img_index: int) -> str:
+        """Write image bytes to the assets directory and return the image reference string."""
+        assets_dir = self.output_md_path.parent / "assets"
+        assets_dir.mkdir(parents=True, exist_ok=True)
+        image_path = assets_dir / f"{index_num}_image_{img_index + 1}.{image_ext}"
+        try:
+            with open(image_path, "wb") as img_file:
+                img_file.write(image_bytes)
+            
+        except IOError as e:
+            logger.error(f"Error writing image {index_num}_Image {img_index + 1}: {e}")
+
+
     def _write_output(self, text_pages: list):
         """Write the processed text to the output Markdown file."""
         try:
@@ -102,9 +116,15 @@ class DocumentPipeline:
             for future in tqdm(as_completed(future_to_page), total=len(future_to_page), desc="Processing pdf pages"):
                 page_index = future_to_page[future]  # get page number from the dict
                 try:
-                    index_num, text = future.result()
+                    result = future.result()
+                    index_num = result['index_num']
+                    text = result['text']
+                    image_data = result['images']
                     if text:
                         full_pages.append((index_num, text))
+                    if image_data:
+                        for img in image_data:
+                            self._write_image(img['bytes'], img['ext'], index_num, img['index'])
                 except Exception as e:
                     logger.error(f"❌ Error processing page {page_index + 1}: {e}")
 

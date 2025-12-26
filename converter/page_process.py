@@ -68,12 +68,14 @@ class PDFpageProcessor:
             return image                
 
 
-    def process_page(self, index_num: int, total_pages: int, share_doc: fitz. Document=None) -> Tuple[int, Optional[str]]:
+    def process_page(self, index_num: int, total_pages: int, share_doc: fitz. Document=None) -> dict:
         """
         The worker function: opens PDF, processes page, closes PDF. 
         This is safe for ProcessPoolExecutor.
         """
-        text = None        
+        text = None   
+        image_list = []
+        image_data = []     
             
         try:
             if self.config.ocr_needed:
@@ -93,26 +95,51 @@ class PDFpageProcessor:
                 page = share_doc.load_page(index_num)
                 logger.debug(f"Extracting directly from page {index_num + 1} in a total of {total_pages} pages...")
                 text = page.get_text(flags=4)
+
+                # extract images
+                image_list = page.get_images()
+                image_references = []
+                if image_list:
+
+                    for img_index, img in enumerate(image_list):
+                        xref = img[0]
+                        base_image = share_doc.extract_image(xref)
+                        image_bytes = base_image["image"]
+                        image_ext = base_image["ext"]
+                        image_references.append(f"[{index_num}_Image {img_index + 1}: {len(image_bytes)} bytes, .{image_ext}]")
+                        image_data.append({
+                        'index': img_index,
+                        'bytes': image_bytes,
+                        'ext': image_ext,
+                            })
+
+                    if image_references:
+                        text += "\n\n" + "\n\n".join(image_references)
+
         except Exception as e:
             logger.error(f"Error on page {index_num + 1}: {e}")
-            return index_num, None
+            return {index_num: index_num, 'text': None, 'images': image_data}
 
 
         if not text or not text.strip():
             logger.warning(f"Warning: No text found on page {index_num + 1}.")
-            return index_num, None
+            return {index_num: index_num, 'text': None, 'images': image_data}
  
         text = text.replace('\r\n', '\n').replace('\r', '\n')        
 
         text = re.sub(r'[ \t]+\n', '\n', text) # Remove spaces BEFORE a newline
         text = re.sub(r'\n[ \t]+', '\n', text) # Remove spaces AFTER a newline        
-        text = re.sub(r'([-\u00ad])\n', r'', text)      
+        text = re.sub(r'([-\u00ad])\n', r'', text)   # remove soft hyphenated line breaks   
         text = re.sub(r'(?<![.!*?])\n', r' ', text)    
         # 3. Collapse multiple remaining newlines (paragraph breaks) into a standard double newline
         text = re.sub(r'\n{2,}', '\n\n', text)
-    
-        return index_num, text.strip()
- 
+
+        return {
+            'index_num' : index_num, 
+            'text': text.strip(),
+            'images': image_data
+            }
+
     def parse_page_range(self, page_range_str: str, total_pages: int) -> list[int]:
         if not page_range_str:
             return list(range(total_pages))

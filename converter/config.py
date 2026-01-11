@@ -28,6 +28,7 @@ class ConverterConfig:
         # flags
         self.ocr_needed = kwargs.get('ocr_needed', False)
         self.llm_needed = kwargs.get('llm_needed', False)
+        self.img_needed = kwargs.get('img_needed', False)
 
         # tesseract settings
         self.lang = kwargs.get('lang', 'eng+deu')
@@ -61,6 +62,8 @@ class ConverterConfig:
         logger.info(f"Page Range:       {self.page_range if self.page_range else 'All Pages'}")
         logger.info(f"OCR Status:       {'ON' if self.ocr_needed else 'OFF'} (Lang: {self.lang})")
         logger.info(f"LLM Status:       {'ON' if self.llm_needed else 'OFF'}")
+        logger.info(f"Start Printed Page:{self.start_printed_page}")
+        logger.info(f"Image Extraction: {'ON' if self.img_needed else 'OFF'}")
         logger.info(f"Max Workers:      {self.max_workers}")
         logger.info("-" * 50)
 
@@ -75,6 +78,8 @@ class ConverterConfig:
             f"  Output Dir: {self.output_dir},\n"
             f"  OCR: {ocr_status} (Lang: {self.lang}),\n"
             f"  LLM: {llm_status},\n"
+            f"  Page Range: {self.page_range},\n"
+            f"  Image Extraction: {self.img_needed},\n"
             f"  Start Page: {self.start_printed_page},\n"
             f"  Max Workers: {self.max_workers},\n"
             f")"

@@ -63,6 +63,11 @@ def main():
         help='Flag to indicate if LLM processing is needed. If not set, attempts to extract text directly from PDF without LLM.'
     )
     parser.add_argument(
+        '--img-needed',
+        action='store_true',
+        help='Flag to indicate if image extraction is needed. If set, images will be extracted from the PDF.'
+    )
+    parser.add_argument(
         '--llm-key',
         type=str,
         default=None,

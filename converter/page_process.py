@@ -97,21 +97,23 @@ class PDFpageProcessor:
                 text = page.get_text(flags=4)
 
                 # extract images
-                image_list = page.get_images()
-                image_references = []
-                if image_list:
+                if self.config.img_needed:  
+                    image_list = page.get_images()
+                    image_references = []
+                    if image_list:
 
-                    for img_index, img in enumerate(image_list):
-                        xref = img[0]
-                        base_image = share_doc.extract_image(xref)
-                        image_bytes = base_image["image"]
-                        image_ext = base_image["ext"]
-                        image_references.append(f"[{index_num}_Image {img_index + 1}: {len(image_bytes)} bytes, .{image_ext}]")
-                        image_data.append({
-                        'index': img_index,
-                        'bytes': image_bytes,
-                        'ext': image_ext,
-                            })
+                        for img_index, img in enumerate(image_list):
+                            xref = img[0]
+                            base_image = share_doc.extract_image(xref)
+                            image_bytes = base_image["image"]
+                            image_ext = base_image["ext"]
+                            image_references.append(f"[{index_num}_Image {img_index + 1}: {len(image_bytes)} bytes, .{image_ext}]")
+                            image_data.append({
+                            'index': img_index,
+                            'bytes': image_bytes,
+                            'ext': image_ext,
+                                })
+                            
 
                     if image_references:
                         text += "\n\n" + "\n\n".join(image_references)

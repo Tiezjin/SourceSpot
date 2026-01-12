@@ -97,6 +97,7 @@ def main():
             ocr_needed=args.ocr_needed,
             tesseract_cmd=args.tesseract_cmd,
             llm_needed=args.llm_needed,
+            img_needed=args.img_needed,
             llm_key=args.llm_key,
             max_workers=args.max_workers
 

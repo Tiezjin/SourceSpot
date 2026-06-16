@@ -41,7 +41,7 @@ def main():
         help='The starting printed page number for the document (e.g., if the first PDF page is labeled "5"), default is 1.'
     )
     parser.add_argument(
-        '--range',
+        '--page',
         type=str,
         default=None,
         help='Specify page ranges to process (e.g., "1-3,5,7-9"). Default is all pages.'
@@ -93,7 +93,7 @@ def main():
             output_dir=args.output_dir,
             lang=args.lang,
             start_printed_page=args.start,
-            page_range=args.range,
+            page_range=args.page,
             ocr_needed=args.ocr_needed,
             tesseract_cmd=args.tesseract_cmd,
             llm_needed=args.llm_needed,

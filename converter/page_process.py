@@ -135,12 +135,11 @@ class PDFpageProcessor:
         text = re.sub(r'(?<![.!*?])\n', r' ', text)    
         # 3. Collapse multiple remaining newlines (paragraph breaks) into a standard double newline
         text = re.sub(r'\n{2,}', '\n\n', text)
-        text = text.lstrip().rstrip()
-
+        text = text.strip()
 
         return {
             'index_num' : index_num, 
-            'text': text.strip(),
+            'text': text,
             'images': image_data
             }
 

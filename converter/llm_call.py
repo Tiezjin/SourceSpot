@@ -1,6 +1,7 @@
 
 
 import os, logging
+from pathlib import Path
 from openai import OpenAI
 
 logger = logging.getLogger(__name__)
@@ -31,6 +32,13 @@ class LLMAssistant:
         else:
             return api_key
 
+    @staticmethod
+    def _get_system_prompt() -> str:
+        """Return the system prompt for the LLM."""
+        skills_path = Path(__file__).parent.parent / "skills" / "clean_text.md"
+        skill_content = skills_path.read_text(encoding="utf-8")
+        return skill_content
+
     def api_call(self, input_text: str, task_id: int):
         """Make an API call to the DeepSeek LLM with the provided input text."""
         
@@ -40,8 +48,7 @@ class LLMAssistant:
             return task_id, None
         
         user_prompt = input_text
-        system_prompt = "Fix OCR errors, remove headers/page numbers. Convert footnotes to [^number] format, preserve markdown format %% number %% which means the page number. Output in markdown."
-
+        system_prompt = self._get_system_prompt()
         logger.info(f"Processing task {task_id} currently and the number of characters is {len(user_prompt)}!")
         messages = [
             {"role": "system", "content": system_prompt},
@@ -51,10 +58,10 @@ class LLMAssistant:
         try:
             logger.info("⏳ Submitting task to DeepSeek API...")
             response = self.client.chat.completions.create(
-                model="deepseek-chat",
+                model="deepseek-v4-flash",
                 messages=messages,
                 temperature=0,
-                max_tokens=8192
+                max_tokens=384000 # 8192
             )
             return task_id, response.choices[0].message.content
         except Exception as e:

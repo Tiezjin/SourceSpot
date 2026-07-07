@@ -1,6 +1,6 @@
 """Module to orchestrate pdf and llm calls, mainly for input and ouput functions"""
 
-import time, logging
+import time, logging, json
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
 from tqdm import tqdm
@@ -67,6 +67,7 @@ class DocumentPipeline:
         except IOError as e:
             logger.error(f"Error writing to output file: {e}")
 
+
     @staticmethod
     def _worker_initializer(config):
         """
@@ -87,6 +88,8 @@ class DocumentPipeline:
             logger.info(f"Processing specified page range: {self.config.page_range} -> index-pages {selected_pages}")
         else:
             selected_pages: list[int] = list(range(total_pages))
+
+        first_page_pdf_index = selected_pages[0] # get the first page pdf index beginnign with 0
 
         if self.config.ocr_needed:           
             Executor = ProcessPoolExecutor
@@ -136,8 +139,8 @@ class DocumentPipeline:
 
         full_pages.sort(key=lambda x: x[0])
         text_pages: list[str] = [
-            f"\n\n%% {self.config.start_printed_page + i} %%\n\n{text}"
-            for i, (_, text) in enumerate(full_pages)
+            f"\n\n%% {self.config.start_printed_page - first_page_pdf_index + index_num} %%\n\n{text}"
+            for index_num, text in full_pages
         ] # add printed page number according to the real position in pdf when selecting page range starting not at index 0
         
         #--------------------------------------------------------
@@ -145,11 +148,12 @@ class DocumentPipeline:
         if self.config.llm_needed and self.llm_assistant:
             logger.info(f"Starting LLM processing on {len(text_pages)} pages...")
             full_corrected_texts: list[tuple[int, str]] = []
-            chunked_textpages: list[str] = self.llm_assistant.chunk_text(text_pages)
+            failed_pages: list[int] = []
+            # chunked_textpages: list[str] = self.llm_assistant.chunk_text(text_pages)
             with ThreadPoolExecutor(max_workers=self.config.max_workers) as executor:
                 future_to_page = {
                     executor.submit(self.llm_assistant.api_call, chunked_text, i): i
-                    for i, chunked_text in enumerate(chunked_textpages, start=1)
+                    for i, chunked_text in enumerate(text_pages, start=1)
             }                
 
             for future in tqdm(as_completed(future_to_page), total=len(future_to_page), desc="LLM Processing pages"):
@@ -158,12 +162,17 @@ class DocumentPipeline:
                     task_id, text = future.result()
                     if text:
                         full_corrected_texts.append((task_id, text))
+                    else:
+                        failed_pages.append(task_num)                    
                 except Exception as e:
                     logger.error(f"❌ An error occurred during page processing on page {task_num}: {e}")
+                    failed_pages.append(task_num)
 
             full_corrected_texts.sort(key=lambda x: x[0])
             chunked_texts = [text.strip() for _, text in full_corrected_texts]
             self._write_output(chunked_texts) 
+            if failed_pages:
+                print(f"Failed pages: {failed_pages}")
              
         else:            
             self._write_output(text_pages)

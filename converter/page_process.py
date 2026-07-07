@@ -133,7 +133,6 @@ class PDFpageProcessor:
         text = re.sub(r'\n[ \t]+', '\n', text) # Remove spaces AFTER a newline        
         text = re.sub(r'([-\u00ad])\n', r'', text)   # remove soft hyphenated line breaks   
         text = re.sub(r'(?<![.!*?])\n', r' ', text)    
-        # 3. Collapse multiple remaining newlines (paragraph breaks) into a standard double newline
         text = re.sub(r'\n{2,}', '\n\n', text)
         text = text.strip()
 
@@ -158,6 +157,9 @@ class PDFpageProcessor:
 
         # convert to 0-based and clip to PDF length
         return sorted([p - 1 for p in pages if 1 <= p <= total_pages])
+
+    
+
 
 
 

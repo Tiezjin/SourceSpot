@@ -1,6 +1,6 @@
 """Module to orchestrate pdf and llm calls, mainly for input and ouput functions"""
 
-import time, logging, json
+import time, logging
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
 from tqdm import tqdm
@@ -17,14 +17,14 @@ class DocumentPipeline:
         self.config = config
         self.processor = PDFpageProcessor(config)
         self.llm_assistant = LLMAssistant(config) if config.llm_needed else None
-        
-        self._setup_path()
+
+
 
     def _setup_path(self):
         """Validate and set up file paths."""
-        if not self.config.pdf_path.exists():
-            logger.critical(f"The file '{self.config.pdf_path}' does not exist.")
-            raise FileNotFoundError(f"The file '{self.config.pdf_path}' does not exist.")
+        if not self.pdf_path.exists():
+            logger.critical(f"The file '{self.pdf_path}' does not exist.")
+            raise FileNotFoundError(f"The file '{self.pdf_path}' does not exist.")
         
         # Determine output file suffix based on processing type
         if self.config.llm_needed:
@@ -41,7 +41,7 @@ class DocumentPipeline:
             self.config.output_dir.mkdir(parents=True, exist_ok=True)
             self.output_md_path = self.config.output_dir / (self.config.pdf_path.stem + suffix)
         else:
-            self.output_md_path = self.config.pdf_path.parent / (self.config.pdf_path.stem + suffix)
+            self.output_md_path = self.pdf_path.parent / (self.pdf_path.stem + suffix)
 
     
     def _write_image(self, image_bytes: bytes, image_ext: str, index_num: int, img_index: int) -> str:
@@ -77,10 +77,16 @@ class DocumentPipeline:
         
         PDFpageProcessor.configure_tesseract(config.tesseract_cmd)
             
+    def run_operations(self):
+        for pdf_path in self.config.pdf_path_list:
+            self.pdf_path = pdf_path
+            self._setup_path()
+            self.processor.set_pdf_path(pdf_path)
+            self._run_operation()        
             
-    def run_operation(self):
+    def _run_operation(self):
         start_time = time.time()
-        logger.info(f"Starting file processing for: {self.config.pdf_path}")
+        logger.info(f"Starting file processing for: {self.pdf_path}")
                 
         total_pages = self.processor.get_total_pages()
         if self.config.page_range:
@@ -120,6 +126,8 @@ class DocumentPipeline:
                 page_index = future_to_page[future]  # get page number from the dict
                 try:
                     result = future.result()
+                    if not result or not isinstance(result, dict):
+                        continue
                     index_num = result['index_num']
                     text = result['text']
                     image_data = result['images']

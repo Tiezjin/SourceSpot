@@ -11,10 +11,20 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 class ConverterConfig:
-    def __init__(self, pdf_path: str, **kwargs: Any):
+    def __init__(self, file_path: str, **kwargs: Any):
         
         # file paths
-        self.pdf_path = Path(pdf_path)
+        self.file_path = Path(file_path)
+        self.pdf_path_list = []  # Always exists, even if empty
+
+        if self.file_path.is_file() and self.file_path.suffix.lower() == '.pdf':
+            self.pdf_path_list = [self.file_path]
+        elif self.file_path.is_dir():
+            self.pdf_path_list = list(self.file_path.glob('*.pdf'))
+            
+        if not self.pdf_path_list:
+            raise ValueError(f"No PDF files found in directory: {self.file_path}")
+
         output_dir_str = kwargs.get('output_dir')
         if output_dir_str is not None:
             self.output_dir = Path(output_dir_str)
@@ -57,7 +67,7 @@ class ConverterConfig:
         logger.info("-" * 50)
         logger.info("Configuration Summary")
         logger.info("-" * 50)
-        logger.info(f"PDF Path:         {self.pdf_path}")
+        logger.info(f"File Path:         {self.file_path}")
         logger.info(f"Output Dir:       {self.output_dir if self.output_dir else 'None (Same as input)'}")
         logger.info(f"Page Range:       {self.page_range if self.page_range else 'All Pages'}")
         logger.info(f"OCR Status:       {'ON' if self.ocr_needed else 'OFF'} (Lang: {self.lang})")
@@ -74,7 +84,7 @@ class ConverterConfig:
         
         return (
             f"Config(\n"
-            f"  Path: {self.pdf_path.name},\n"
+            f"  Path: {self.file_path.name},\n"
             f"  Output Dir: {self.output_dir},\n"
             f"  OCR: {ocr_status} (Lang: {self.lang}),\n"
             f"  LLM: {llm_status},\n"

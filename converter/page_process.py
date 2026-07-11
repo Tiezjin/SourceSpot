@@ -24,7 +24,13 @@ class PDFpageProcessor:
     
     def __init__(self, config: ConverterConfig):
         self.config = config
-        
+        self.pdf_path = None
+
+    def set_pdf_path(self, path):
+        """Set the PDF path. Called by external classes."""
+        self.pdf_path = path
+        return self
+
     @classmethod
     def configure_tesseract(cls, tesseract_cmd: Optional[str]):
         """
@@ -46,12 +52,12 @@ class PDFpageProcessor:
 
     def get_total_pages(self) -> int:
         """Open PDF once, get total pages, close immediately."""
-        with fitz.open(self.config.pdf_path) as doc:
+        with fitz.open(self.pdf_path) as doc:
             return len(doc)
         
     def open_pdf(self) -> fitz.Document:
         """Open and return the PDF document."""
-        return fitz.open(self.config.pdf_path)
+        return fitz.open(self.pdf_path)
 
     @staticmethod
     def _process_image(image: Image.Image) -> Image.Image:
@@ -79,7 +85,7 @@ class PDFpageProcessor:
             
         try:
             if self.config.ocr_needed:
-                with fitz.open(self.config.pdf_path) as doc:
+                with fitz.open(self.pdf_path) as doc:
                     page = doc.load_page(index_num)
                     logger.debug(f"Processing ocr page {index_num + 1} in a total of {total_pages} pages...")
                     
@@ -120,12 +126,12 @@ class PDFpageProcessor:
 
         except Exception as e:
             logger.error(f"Error on page {index_num + 1}: {e}")
-            return {index_num: index_num, 'text': None, 'images': image_data}
+            return {'index_num': index_num, 'text': None, 'images': image_data}
 
 
         if not text or not text.strip():
             logger.warning(f"Warning: No text found on page {index_num + 1}.")
-            return {index_num: index_num, 'text': None, 'images': image_data}
+            return {'index_num': index_num, 'text': None, 'images': image_data}
  
         text = text.replace('\r\n', '\n').replace('\r', '\n')        
 

@@ -18,7 +18,7 @@ def main():
         formatter_class=argparse.RawTextHelpFormatter
     )
     parser.add_argument(
-        'pdf_path',
+        'file_path',
         type=str,
         help='The file path to the input PDF document.'
     )
@@ -89,7 +89,7 @@ def main():
         args = parser.parse_args()
 
         config = ConverterConfig(
-            pdf_path=args.pdf_path,
+            file_path=args.file_path,
             output_dir=args.output_dir,
             lang=args.lang,
             start_printed_page=args.start,
@@ -107,7 +107,7 @@ def main():
         if args.verbose:
             log_dir = Path(__file__).parent / "logs"
             log_dir.mkdir(exist_ok=True)
-            log_file = log_dir / f"{Path(args.pdf_path).stem}_{datetime.now():%Y%m%d_%H%M%S}.log"
+            log_file = log_dir / f"{Path(args.file_path).stem}_{datetime.now():%Y%m%d_%H%M%S}.log"
 
         setup_logging(log_file=log_file, verbose=args.verbose)   
 
@@ -115,7 +115,7 @@ def main():
         config.log_config(logger)        
         
         pipeline = DocumentPipeline(config)
-        pipeline.run_operation()
+        pipeline.run_operations()
 
     except (ValueError, TypeError, FileNotFoundError) as e:
         # This catches errors like invalid max_workers or a missing PDF file.

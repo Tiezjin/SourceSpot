@@ -147,7 +147,7 @@ class DocumentPipeline:
 
         full_pages.sort(key=lambda x: x[0])
         text_pages: list[str] = [
-            f"\n\n%% {self.config.start_printed_page - first_page_pdf_index + index_num} %%\n\n{text}"
+            f"\n\n<!-- {self.config.start_printed_page - first_page_pdf_index + index_num} -->\n\n{text}"
             for index_num, text in full_pages
         ] # add printed page number according to the real position in pdf when selecting page range starting not at index 0
         

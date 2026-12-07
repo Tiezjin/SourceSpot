@@ -18,8 +18,6 @@ class DocumentPipeline:
         self.processor = PDFpageProcessor(config)
         self.llm_assistant = LLMAssistant(config) if config.llm_needed else None
 
-
-
     def _setup_path(self):
         """Validate and set up file paths."""
         if not self.pdf_path.exists():
@@ -147,7 +145,7 @@ class DocumentPipeline:
 
         full_pages.sort(key=lambda x: x[0])
         text_pages: list[str] = [
-            f"\n\n<!-- {self.config.start_printed_page - first_page_pdf_index + index_num} -->\n\n{text}"
+            f"\n<!-- {self.config.start_printed_page - first_page_pdf_index + index_num} -->\n{text}"
             for index_num, text in full_pages
         ] # add printed page number according to the real position in pdf when selecting page range starting not at index 0
         
